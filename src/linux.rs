@@ -51,17 +51,28 @@ pub fn main(args: Args, handler: HidEffectHandler) -> Result<(), Box<dyn std::er
     btns.insert(KeyCode::BTN_SELECT);
     btns.insert(KeyCode::BTN_START);
     btns.insert(KeyCode::BTN_THUMBL);
-    btns.insert(KeyCode::BTN_THUMBR);
+    btns.insert(KeyCode::BTN_DPAD_UP);
+    btns.insert(KeyCode::BTN_DPAD_LEFT);
+    btns.insert(KeyCode::BTN_DPAD_DOWN);
+    btns.insert(KeyCode::BTN_DPAD_RIGHT);
 
     // --- Create virtual device ---
     let mut vdev = VirtualDevice::builder()?
-        .name("Combined Virtual Device")
+        .name("Winwing Vibration Bridge")
         .with_absolute_axis(&UinputAbsSetup::new(
-            AbsoluteAxisCode::ABS_THROTTLE,
+            AbsoluteAxisCode::ABS_X,
             AbsInfo::new(0, -32767, 32767, 0, 0, 0),
         ))?
         .with_absolute_axis(&UinputAbsSetup::new(
-            AbsoluteAxisCode::ABS_BRAKE,
+            AbsoluteAxisCode::ABS_Y,
+            AbsInfo::new(0, -32767, 32767, 0, 0, 0),
+        ))?
+        .with_absolute_axis(&UinputAbsSetup::new(
+            AbsoluteAxisCode::ABS_RX,
+            AbsInfo::new(0, -32767, 32767, 0, 0, 0),
+        ))?
+        .with_absolute_axis(&UinputAbsSetup::new(
+            AbsoluteAxisCode::ABS_RY,
             AbsInfo::new(0, -32767, 32767, 0, 0, 0),
         ))?
         .with_ff_effects_max(16)
