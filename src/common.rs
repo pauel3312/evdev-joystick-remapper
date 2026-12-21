@@ -7,14 +7,54 @@ cfg_if! {
     }
 }
 
-use hidapi::HidDevice;
+use hidapi::{HidApi, HidDevice};
+use std::sync::Mutex;
 
 pub struct HidEffectHandler {
-    pub device: HidDevice,
+    device: Mutex<Option<HidDevice>>,
+    vendor_id: u16,
+    product_id: u16,
 }
 impl HidEffectHandler {
-    pub fn new(device: HidDevice) -> Self {
-        Self { device }
+    pub fn new(vendor_id: u16, product_id: u16) -> Self {
+
+        let api = HidApi::new().unwrap();
+        let device = api.open(vendor_id, product_id).unwrap();
+
+        println!(
+            "Found {}",
+            device
+                .get_device_info().unwrap()
+                .product_string()
+                .unwrap()
+        );
+
+        Self {
+            device: Mutex::new(Some(device)),
+            vendor_id,
+            product_id,
+        }
+    }
+
+    pub fn write_report(&self, bytes: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+        let mut device = self
+            .device
+            .lock()
+            .map_err(|e| format!("HID lock poisoned: {e}"))?;
+        if let Some(current) = device.as_ref() {
+            if current.write(bytes).is_ok() {
+                return Ok(());
+            }
+            eprintln!("HID device disconnected; attempting to reconnect...");
+            *device = None;
+        }
+
+        let api = HidApi::new()?;
+        let reconnected = api.open(self.vendor_id, self.product_id)?;
+        reconnected.write(bytes)?;
+        *device = Some(reconnected);
+        eprintln!("Reconnected to HID device");
+        Ok(())
     }
 
     #[cfg(target_os = "linux")]
@@ -43,7 +83,7 @@ impl HidEffectHandler {
                 //     print!("{:02X} ", bytes[i]);
                 // }
                 // println!();
-                self.device.write(&bytes)?;
+                let _ = self.write_report(&bytes);
             }
             _ => {}
         }

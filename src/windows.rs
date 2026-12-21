@@ -1,12 +1,12 @@
 use cfg_if::cfg_if;
 
-cfg_if!{
+cfg_if! {
     if #[cfg(target_os = "windows")]{
         use std::thread;
         use std::time::Duration;
         use vigem_rust::{Client, X360Report};
         use crate::Args;
-        use crate::common::{HidEffectHandler, gen_ursa_minor_vib_bytes};
+        use crate::common::HidEffectHandler;
     }
 }
 
@@ -24,21 +24,16 @@ pub fn main(args: Args, handler: HidEffectHandler) -> Result<(), Box<dyn std::er
 
     thread::spawn(move || {
         while let Ok(n) = receiver.recv() {
-            if args.verbose
-            {
+            if args.verbose {
                 println!(
                     "rumble L={} R={} led={}",
                     n.large_motor, n.small_motor, n.led_number
                 );
             }
             let total = ((3u16 * n.large_motor as u16 + n.small_motor as u16) / 4) as u8;
-            
-            match handler.device.write(&gen_ursa_minor_vib_bytes(total)) {
-                Ok(_) => {
-                }
-                Err(e) => {
-                    eprintln!("Failed to write vibration data: {}", e);
-                }
+
+            if let Err(e) = handler.write_report(&crate::common::gen_ursa_minor_vib_bytes(total)) {
+                eprintln!("Failed to write vibration data: {}", e);
             }
         }
     });
@@ -49,8 +44,7 @@ pub fn main(args: Args, handler: HidEffectHandler) -> Result<(), Box<dyn std::er
     let mut angle: f64 = 0.0;
 
     loop {
-        if args.spin
-        {
+        if args.spin {
             // Slow circle on the left stick so a gamepad tester shows motion.
             angle += 0.05;
             let (sin, cos) = angle.sin_cos();

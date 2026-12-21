@@ -3,8 +3,6 @@ mod id_pool;
 mod linux;
 mod windows;
 
-use hidapi::HidApi;
-
 use crate::common::HidEffectHandler;
 use clap::Parser;
 
@@ -23,21 +21,8 @@ struct Args {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
-    
-    let api = HidApi::new()?;
 
-    let ursa_minor_hidraw = api.open(0x4098, 0xbc2a)?;
-
-
-    println!(
-        "Found {}",
-        ursa_minor_hidraw
-            .get_device_info()?
-            .product_string()
-            .unwrap()
-    );
-
-    let handler = HidEffectHandler::new(ursa_minor_hidraw);
+    let handler = HidEffectHandler::new(0x4098, 0xbc2a);
 
     #[cfg(target_os = "linux")]
     return linux::main(args, handler);

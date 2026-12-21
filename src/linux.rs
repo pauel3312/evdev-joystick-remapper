@@ -173,10 +173,16 @@ pub fn main(args: Args, handler: HidEffectHandler) -> Result<(), Box<dyn std::er
                                 if curr_effect == None {
                                     continue;
                                 };
-                                handler.send_effect(&(curr_effect.unwrap()), value != 0)?;
+                                if let Err(e) =
+                                    handler.send_effect(&(curr_effect.unwrap()), value != 0)
+                                {
+                                    eprintln!("Failed to send HID effect: {e}");
+                                }
                             } else {
                                 let effect = effects_map.get(code.0 as i16).unwrap();
-                                handler.send_effect(effect, value != 0)?;
+                                if let Err(e) = handler.send_effect(effect, value != 0) {
+                                    eprintln!("Failed to send HID effect: {e}");
+                                }
                             }
                         }
                     }
